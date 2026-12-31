@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>冷氣安裝實作室 3D</title>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>冷氣安裝實作室 3D</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#182532;color:#fff;font:14px/1.5 "Microsoft JhengHei",sans-serif;overflow:hidden;user-select:none}canvas{position:fixed;inset:0;touch-action:none;outline:none}button,select,input{font:inherit;cursor:pointer;accent-color:#38d7b9}button,select,.pane{background:#0e202dee;box-shadow:0 5px 22px #0b1b2e24;color:white;border:1px solid #ffffff29;border-radius:11px;padding:9px 14px}button:hover,button.active,select:hover{color:#70ffda;border-color:#70ffda;background:#103942}button:disabled{opacity:.42;cursor:default}b,.cyan{color:#69eccd}#mission{position:fixed;left:20px;top:20px;width:min(320px,32vw);padding:16px 19px;pointer-events:none}.row{display:flex;align-items:center;gap:7px}.right{margin-left:auto}#top{position:fixed;right:20px;top:20px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:60vw}h2,h3,p{margin:0 0 9px}h2{font-size:21px;margin-top:9px}small{font-size:12px;color:#a7bcc9}#tip{color:#d0dbe1;margin:5px 0 10px}#details{pointer-events:auto}#details button{width:100%;margin:3px 0;text-align:left;background:#263c4c}#details button:hover{background:#155459}#details input{width:100%}#details:empty{display:none}#meter{height:4px;background:#486070;margin:12px 0;border-radius:3px}#meter div{height:100%;background:#5cede0}#dock{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);text-align:center;max-width:96vw}#belt{display:flex;gap:5px;justify-content:center}#belt button{cursor:grab}#belt button:active{cursor:grabbing}#belt button *{pointer-events:none}#belt button{padding:4px 6px 6px;position:relative;width:clamp(80px,8.4vw,115px);font-size:13px;touch-action:none}#belt svg{display:block;width:100%;height:43px;filter:drop-shadow(0px 2px 1px #0004)}sup{position:absolute;left:6px;top:4px;color:#a2beca}#help{margin:7px auto 0;font-size:13px;color:white;text-shadow:0 1px 4px #09111f,0 0 4px #09111f;white-space:nowrap;font-weight:bold}
 #focus{position:fixed;bottom:129px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:95vw;padding:8px 16px;border-radius:20px;background:#112533e8;pointer-events:none}#spot{position:fixed;pointer-events:none;transform:translate(-50%,-50%);width:38px;height:38px;border:2px solid white;box-shadow:0 0 0 5px #00c8b47a,0 1px 9px #102a36;border-radius:50%;background:#22dec833}#spot:after{content:'';position:absolute;inset:13px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #082129}#spot.turn{width:144px;height:144px;border:3px dashed #fff;background:transparent;box-shadow:0 0 0 4px #05cdb4a8}#spot.turn:after{display:none}#notice{position:fixed;left:50%;top:15%;transform:translateX(-50%);pointer-events:none;background:#0d2839ed;border-radius:10px;padding:10px 17px;color:#83f8d1}#notice:empty{display:none}
@@ -54,7 +54,7 @@ body.bending> :is(#mission,#top,#dock,#spot,#focus,#notice,#info){display:none!i
 <main id="bendStage"><canvas id="bendView"></canvas><canvas id="bendInput"></canvas>
 <div class="tools"><button id="btop">俯視</button><button id="bfront">正視</button><button id="bside">側視</button><button id="borbit">3D</button><button id="bsite">機組模型</button><button id="bfit">全景</button><button id="bzoom">彎點特寫</button><button id="bundo" class="right">復原</button><button id="bredo">重做</button></div>
 <div id="bendMessage"></div>
-<footer><span>點空白加彎點　·　拖圓點改走向　·　右鍵旋轉　·　滾輪縮放</span><button id="bgrid">吸附 10 mm</button><button id="bscale">放大管徑</button></footer>
+<footer><div id="pipeGestures"><button class="active" data-nav="move">配管</button><button data-nav="rotate">旋轉</button><button data-nav="pan">平移</button><button data-zoom=".75">＋</button><button data-zoom="1.3333">－</button></div><span>點空白加彎點　·　拖圓點改走向　·　右鍵旋轉　·　滾輪縮放</span><button id="bgrid">吸附 10 mm</button><button id="bscale">放大管徑</button></footer>
 </main>
 <aside>
 <div class="line"><b id="bspan">室外段</b><small>中心線長度</small></div>
@@ -126,11 +126,72 @@ body.jobbing>:is(#mission,#top,#dock,#spot,#focus,#notice,#info,#cursor){display
 @media(min-width:1600px) and (min-height:860px){.jspot{font-size:19px;padding:9px 19px}#jtalk{font-size:19px;max-width:470px}#jhud,#jx,#jgoal,.jc,#jmarkt,#jinsett,#jtools button{zoom:1.25}#jtools{bottom:24px}#jread{bottom:124px;font-size:18px}#jstress{bottom:176px}#jtoast{bottom:212px;font-size:20px}}
 .jcase>span:first-child:not(:last-child){background:#d5e2e7;border-radius:10px;height:50px}
 </style>
-<div id="job" hidden><div id="jl"></div><div id="jflash"></div>
+<style>#stick,#tasks,#pipeGestures{display:none}
+.mobile #stick{z-index:2}
+.mobile #job.walking #jread{top:calc(var(--t) + 46px);bottom:auto;left:var(--l)!important;transform:none;padding:3px 8px;font-size:12px}
+.mobile #job.walking #jtalk{bottom:calc(var(--b) + 53px)}
+.mobile #bendLab .tools,.mobile #bendLab footer{flex-wrap:nowrap;overflow-x:auto;pointer-events:auto;white-space:nowrap;left:3px;right:3px;scrollbar-width:none}
+.mobile #bendLab footer span{display:none}
+.mobile #bendLab footer button,.mobile #bendLab .tools button{flex:none;min-height:38px}
+.mobile #bendLab #pipeGestures{display:flex;gap:4px}
+.mobile #pipeGestures button.active{background:#0f635e;border-color:#93ffe5}
+.mobile #bendLab #bclose{position:sticky;right:0;background:#154e4c}
+.mobile #bendLab input[type=number]{font-size:16px}
+.mobile #belt button{touch-action:none}
+.mobile{--l:max(10px,env(safe-area-inset-left));--r:max(10px,env(safe-area-inset-right));--t:max(7px,env(safe-area-inset-top));--b:max(8px,env(safe-area-inset-bottom));overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+.mobile button{touch-action:manipulation}
+.mobile #job{font-size:14px}
+.mobile #jpanel{padding:calc(var(--t) + 48px) var(--r) var(--b) var(--l);grid-template-columns:minmax(0,1fr);overscroll-behavior:contain}
+.mobile .jc{width:100%;max-width:860px;padding:14px;border-radius:16px;overflow-wrap:anywhere}
+.mobile .jc.sm{max-width:560px}
+.mobile .jc header{flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.mobile .jc h1{font-size:22px}.mobile .jc h2,.mobile .jcash{font-size:19px}
+.mobile .jgrid{grid-template-columns:minmax(0,1fr);gap:10px}
+.mobile .jcase{gap:10px;padding:11px;min-width:0}.mobile .jcase>span{min-width:0}
+.mobile .jcase svg{width:52px;height:52px}.mobile .jcase b{font-size:16px}.mobile .jcase p{font-size:14px}.mobile .jcase .m{gap:4px 10px;font-size:13px}
+.mobile .jrow{gap:7px;margin-top:12px}.mobile .jrow button{min-height:44px;font-size:14px;flex:auto;padding:7px 10px}
+.mobile #jx,.mobile #jhud{top:var(--t);gap:4px}
+.mobile #jx{right:var(--r)}.mobile #jx button{min-height:40px;padding:4px 9px;font-size:13px}
+.mobile #job:not(.inMenu) #tasks{display:block;background:#155850;border-color:#76edcc}
+.mobile #jhud{left:var(--l)}.mobile #jhud>div{min-height:40px;padding:4px 7px;gap:5px;font-size:12px}
+.mobile #jtime{font-size:15px;min-width:0}.mobile #jbar{width:52px}.mobile #jstep{display:none!important}
+.mobile #jgoal{display:none;top:calc(var(--t) + 46px);left:auto;right:var(--r);max-height:calc(100% - var(--t) - var(--b) - 112px);overflow:auto;pointer-events:auto;width:min(330px,94vw);background:#0e202dfc;z-index:4;padding:12px}
+.mobile #job.expanded:not(.inMenu) #jgoal{display:block}
+.mobile #jgoal.site li{padding:10px 2px;min-height:42px}
+.mobile #job.walking:not(.inMenu) #stick{position:absolute;display:grid;place-items:center;left:var(--l);bottom:calc(var(--b) + 8px);width:clamp(90px,27vmin,130px);aspect-ratio:1;touch-action:none;background:radial-gradient(#12334399,#112d3bbf);border:2px solid #ffffffa6;border-radius:50%;box-shadow:0 3px 12px #0014}
+#stick i{border-radius:50%;width:41%;height:41%;background:#8dffdf;border:2px solid white;box-shadow:0 3px 12px #0015;pointer-events:none}
+.mobile .jspot{padding:0 11px;font-size:13px;line-height:40px}
+.mobile #jtalk{right:var(--r);bottom:calc(var(--b) + 62px);gap:6px;padding:7px;max-width:min(350px,64vw);font-size:12px}
+.mobile #jtalk svg{width:33px;height:33px}.mobile #jtalk b{font-size:12px;display:inline}
+.mobile #jtools,.mobile #top,.mobile #belt,.mobile #bendLab header{overflow-x:auto;white-space:nowrap;gap:5px;scrollbar-width:thin}
+.mobile #jtools{max-width:calc(100% - var(--l) - var(--r));bottom:var(--b);left:50%!important}
+.mobile #job.walking #jtools{max-width:calc(100% - 160px);left:auto!important;transform:none;right:var(--r)}
+.mobile #jtools button,.mobile #top button,.mobile #bendLab header button{flex:none;min-height:44px;font-size:14px;padding:5px 10px}
+.mobile #jtools kbd,.mobile #jtools .ic{display:none}
+.mobile #jread,.mobile #jtoast,.mobile #jstress{left:50%!important;max-width:91vw;white-space:normal;text-align:center;width:max-content;font-size:13px;bottom:calc(var(--b) + 51px);padding:5px 9px}
+.mobile #jstress{width:165px;bottom:calc(var(--b) + 85px)}
+.mobile #jtoast,.mobile #jgoal.site~#jtoast{top:calc(var(--t) + 46px);bottom:auto}
+.mobile #jmarkt{font-size:12px;max-width:52vw;white-space:normal;width:max-content}
+.mobile #top{left:var(--l);right:var(--r);top:var(--t);max-width:none;flex-wrap:nowrap;justify-content:flex-start}
+.mobile #mission:has(#details button){max-height:calc(100% - var(--t) - var(--b) - 165px)}
+.mobile #details button{min-height:40px}
+.mobile #focus{white-space:normal;width:max-content;text-align:center;bottom:calc(var(--b) + 67px)}
+.mobile #mission{top:calc(var(--t) + 49px);left:var(--l);width:min(64vw,290px);max-height:28vh;pointer-events:auto;overflow:auto;padding:8px}
+.mobile #mission h2{margin:3px 0;font-size:14px}
+.mobile #jobBack{top:calc(var(--t) + 49px);right:var(--r);min-height:40px}
+.mobile #dock{width:95vw;bottom:var(--b)}.mobile #belt button{min-width:0;flex:1 1 0;padding:4px 1px;font-size:clamp(10px,3vw,13px)}
+.mobile #belt{gap:3px}.mobile #belt svg{height:30px}
+.mobile #help,.mobile #info{display:none}
+.mobile #bendLab{grid-template-rows:54px minmax(0,1fr);padding:var(--t) var(--r) var(--b) var(--l)}
+.mobile #bendLab header strong{display:none}
+@media(max-width:580px){.mobile #jface{display:none}.mobile #jcost{position:absolute;top:44px;min-height:20px!important;white-space:nowrap}.mobile #jx button{padding:4px 6px}.mobile #jbar{width:38px}}
+@media(orientation:portrait){.mobile #bendLab{grid-template-columns:minmax(0,1fr);grid-template-rows:54px minmax(0,1fr) 36dvh}.mobile #bendLab header{grid-column:1}.mobile #bendLab aside{border-top:1px solid #436373}}
+@media(min-width:760px){.mobile .jgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style><div id="job" hidden><div id="stick" aria-label="移動搖桿"><i></i></div><div id="jl"></div><div id="jflash"></div>
 <div id="jhud"><div><span id="jtime"></span></div><div><span id="jface"></span><div id="jbar"><div id="jpat"></div></div></div><div id="jcost"></div><div id="jstep"></div></div>
 <div id="jspots"></div><div id="jgoal"></div><div id="jtalk"></div><div id="jinset"><div id="jinsett"></div></div><div id="jmark"><div id="jmarkt"></div></div>
 <div id="jstress"><span>銅管受力</span><div><i></i></div></div><div id="jread"></div><div id="jtoast"></div><div id="jtools"></div>
-<div id="jx"><button id="jmute"></button><button id="jquit">離開</button></div><div id="jpanel"></div></div>
+<div id="jx"><button id="tasks" aria-controls="jgoal">工單</button><button id="jmute"></button><button id="jquit">離開</button></div><div id="jpanel"></div></div>
 <button id="jobBack">接案模式</button>
 
 <script>/*The MIT License
@@ -445,7 +506,8 @@ const pool=['十字起子','雙手','水平尺','扭力扳手','檢查鏡','洗�
 const H=THREE,V=(...a)=>new H.Vector3(...a),pi=Math.PI,clamp=H.MathUtils.clamp,cv=$('canvas'),scene=new H.Scene(),cam=new H.PerspectiveCamera(55,1,.007,75),ren=new H.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'})
 ren.shadowMap.enabled=true;ren.shadowMap.type=H.PCFSoftShadowMap;ren.shadowMap.autoUpdate=false;ren.shadowMap.needsUpdate=true
 scene.background=new H.Color(0xbadff4);scene.fog=new H.FogExp2(0xdfeef6,.031);scene.add(cam);cam.rotation.order='YXZ'
-function resize(){ren.setPixelRatio(Math.min(devicePixelRatio,1.55));ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}resize();onresize=resize
+const touchLayout=()=>document.documentElement.classList.contains('mobile')
+function resize(){document.documentElement.classList.toggle('mobile',innerWidth<=700||((navigator.maxTouchPoints||matchMedia('(pointer:coarse)').matches)&&Math.min(innerHeight,innerWidth)<1000));ren.setPixelRatio(Math.min(devicePixelRatio,touchLayout()?1.25:1.55));ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}resize();onresize=resize
 function group(parent,x=0,y=0,z=0){let a=new H.Group();parent.add(a);a.position.set(x,y,z);return a}
 function texture(w,h,draw){let c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);let m=new H.CanvasTexture(c);m.colorSpace=H.SRGBColorSpace;m.anisotropy=4;m.wrapS=m.wrapT=H.RepeatWrapping;return m}
 let env=texture(512,256,(c,w,h)=>{let g=c.createLinearGradient(0,0,0,h);['#e5f6ff','#b6c8d1','#566674','#d7c1ab','#948573'].forEach((a,i)=>g.addColorStop(i/4,a));c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='white';for(let i of [20,160,180,200,380])c.fillRect(i,44,15,100)})
@@ -994,7 +1056,7 @@ let z=motion==='explore'?'點選機體零件，或從左側清單挑選':motion=
 if(motion==='pull')z=bare()||held===t.tool?'按住綠圈，拖到藍圈放開':'先把彎管器拖到綠圈'
  if(bare()&&motion==='turn')z='順時針繞圈或向下滾動　'+(amount*turns).toFixed(2)+' / '+turns+' 圈'
  if(bare()&&motion==='hold')z='按住綠圈至完成後放開'
- if(motion==='design')z='開啟配管編輯器　·　加點、彎管、配接兩端';$('#focus').textContent=z}
+ if(motion==='design')z='開啟配管編輯器　·　加點、彎管、配接兩端';$('#focus').textContent=touchLayout()?z.replace('從左側選擇答案　·　右鍵環視現場','滑動左上面板選答案，拖曳空白處環視').replace(/ . 滾輪向[上下]/g,''):z}
 
 
 function setup(focus=true){
@@ -1045,7 +1107,7 @@ function restore(){for(let p of parts)p.removed=false;pick=null;setup(false);ove
 function toggle(){free=!free;pick=null;setup(!free);if(free)overview()}
 function restart(){if(confirm('清除 3D 主線進度並重玩？')){idx=errors=0;free=false;save3();dialog.close();setup(false);overview()}}
 function jump3(i){if(idx&&!confirm('將 3D 主線進度移至「'+names[i]+'」開頭？'))return;free=false;idx=tasks.findIndex(a=>a.chapter===i);save3();dialog.close();setup()}
-function guide(){clearInput();dialog.innerHTML='<button style="float:right" onclick="dialog.close()">關閉</button><h2>第一人稱操作</h2><p>WASD 行走，Q 下降、E 上升，Shift 快移。按右鍵拖曳或用方向鍵轉頭。R 回全景，F 靠近工位。按 Z 重做上一項。點工作桌上的工具或按數字鍵拿取。按 G 放下。</p><p>自由配管時點空白加彎點，拖動改位置。切換正視調整高度，Shift 加拖曳可平移。壓彎造成折扁需換料。接線時按住綠圈，拖到藍圈再放開。其他徒手操作直接點綠圈。工具與零件從下方工具列拖到綠圈，也可按數字鍵選取再點綠圈。使用起子時，在圓環上按住左鍵繞圈，或向下滾動鎖入、向上退出。扭力扳手請長按至量表綠區放開。</p><p>自由拆裝提供 '+parts.length+' 件獨立零件，可直接選取並自動隱藏遮擋物。主線另存於本機瀏覽器。</p><h3>跳至章節</h3>'+names.map((s,i)=>'<button onclick="jump3('+i+')">'+s+'</button>').join('')+'<p><button onclick="quiet=!quiet;this.textContent=quiet?\'音效 關\':\'音效 開\'">音效 '+(quiet?'關':'開')+'</button><button onclick="restart()">重新開始</button></p><small>參考 <a target="_blank" rel="noopener" href="https://kadenfan.hitachi.co.jp/support/raj/item/docs/ras_v22re_ee_a_sue.pdf">日本日立原廠安裝說明書</a>。非官方模擬，非台灣版內訓。模型尺寸、螺絲圈數、檢查結果、時間與受力為簡化演示。銅管由玩家排設，彎曲和折扁為近似模型。儀表數值為情境模擬。不得用於實際施工。電氣、冷媒與鑽孔須由合格人員依現場規範處理。<br>Three.js © 2010–2023 three.js authors · MIT</small>';dialog.showModal()}
+function guide(){clearInput();dialog.innerHTML='<button style="float:right" onclick="dialog.close()">關閉</button><h2>第一人稱操作</h2>'+(touchLayout()?'<p>拖曳空白處環視，點「定位」靠近工位。上方選單可左右滑動，左上步驟可上下捲動。將工具拖到綠圈，使用起子時沿著圓環繞圈。接線從綠圈拉至藍圈，扭力扳手長按至綠區再放開。</p><p>配管時點空白新增彎點，拖動調整。用下方按鈕切換旋轉、平移或縮放，工具列可左右滑動。</p>':'<p>WASD 行走，Q 下降、E 上升，Shift 快移。按右鍵拖曳或用方向鍵轉頭。R 回全景，F 靠近工位。按 Z 重做上一項。點工作桌上的工具或按數字鍵拿取。按 G 放下。</p><p>自由配管時點空白加彎點，拖動改位置。切換正視調整高度，Shift 加拖曳可平移。壓彎造成折扁需換料。接線時按住綠圈，拖到藍圈再放開。其他徒手操作直接點綠圈。工具與零件從下方工具列拖到綠圈，也可按數字鍵選取再點綠圈。使用起子時，在圓環上按住左鍵繞圈，或向下滾動鎖入、向上退出。扭力扳手請長按至量表綠區放開。</p>')+'<p>自由拆裝提供 '+parts.length+' 件獨立零件，可直接選取並自動隱藏遮擋物。主線另存於本機瀏覽器。</p><h3>跳至章節</h3>'+names.map((s,i)=>'<button onclick="jump3('+i+')">'+s+'</button>').join('')+'<p><button onclick="quiet=!quiet;this.textContent=quiet?\'音效 關\':\'音效 開\'">音效 '+(quiet?'關':'開')+'</button><button onclick="restart()">重新開始</button></p><small>參考 <a target="_blank" rel="noopener" href="https://kadenfan.hitachi.co.jp/support/raj/item/docs/ras_v22re_ee_a_sue.pdf">日本日立原廠安裝說明書</a>。非官方模擬，非台灣版內訓。模型尺寸、螺絲圈數、檢查結果、時間與受力為簡化演示。銅管由玩家排設，彎曲和折扁為近似模型。儀表數值為情境模擬。不得用於實際施工。電氣、冷媒與鑽孔須由合格人員依現場規範處理。<br>Three.js © 2010–2023 three.js authors · MIT</small>';dialog.showModal()}
 
 
 
@@ -1711,9 +1773,15 @@ function makeDesigner(){
   return pick
  }
  planCanvas.oncontextmenu=e=>e.preventDefault()
+ let navMode='move'
+ $('#pipeGestures').onclick=e=>{
+ const b=e.target
+ if(b.dataset.nav){navMode=b.dataset.nav;for(const t of b.parentNode.children)t.classList.toggle('active',b===t)}
+ if(b.dataset.zoom){span=clamp(span*Number(b.dataset.zoom),.04,120);draw()}
+ }
  planCanvas.onpointerdown=e=>{
   if(down||!e.isPrimary)return
-  let {x,y}=loc(e),kind=e.button===2?'rotate':e.shiftKey||e.button===1?'pan':'move'
+  let {x,y}=loc(e),kind=e.pointerType==='touch'&&touchLayout()?navMode:e.button===2?'rotate':e.shiftKey||e.button===1?'pan':'move'
   planCanvas.setPointerCapture(e.pointerId)
   down={x,y,kind,center:center.clone(),yaw,pitch}
   if(kind!=='move')return
@@ -1897,31 +1965,78 @@ function toPx(p){const a=p.clone().project(S.cam);return {x:(a.x+1)*innerWidth/2
 const live=h=>!h.show||h.show()
 function pickHandle(x,y){
  let best=null,bd=1e9;if(S.ended)return null;if(S.pick)return S.pick(x,y)
- for(const h of S.handles||[]){if(!live(h))continue;const p=toPx(h.at()),r=(h.r||44)*Math.min(1.15,Math.max(.72,innerHeight/800)),d=Math.hypot(x-p.x,y-p.y)
+ for(const h of S.handles||[]){if(!live(h))continue;const p=toPx(h.at()),r=touchLayout()?Math.max(24,(h.r||44)*.78):(h.r||44)*Math.min(1.15,Math.max(.72,innerHeight/800)),d=Math.hypot(x-p.x,y-p.y)
   if(d<r&&d/r<bd){bd=d/r;best=h}}
  return best
 }
 function shake(k=1){shakeK=Math.max(shakeK,k)}
 function flash(c='#fff',ms=160){const f=Q('jflash');f.style.transition='none';f.style.background=c;f.style.opacity=.85;requestAnimationFrame(()=>{f.style.transition='opacity '+ms+'ms';f.style.opacity=0})}
 
-function layerEvents(L){
+const joy={x:0,y:0},stick=Q('stick'),taskBtn=Q('tasks'),jobUI=Q('job')
+let finger=null,mScene
+function stopStick(){finger=null;joy.x=joy.y=0;stick.firstChild.style.transform=''}
+function foldTasks(expand=false){
+ jobUI.classList.toggle('expanded',expand);taskBtn.setAttribute('aria-expanded',String(expand))
+ taskBtn.textContent=expand?'收合':S?.site?'工單':'步驟'
+}
+function syncMobile(force=false){
+ if(force||S!==mScene){stopStick();foldTasks();mScene=S}
+ jobUI.classList.toggle('inMenu',!!panelOn)
+ jobUI.classList.toggle('walking',!!S?.site)
+}
+taskBtn.onclick=()=>foldTasks(!jobUI.classList.contains('expanded'))
+Q('jgoal').addEventListener('click',e=>{if(e.target.closest('li[data-t]'))foldTasks()})
+function steer(e){
+ if(e.pointerId!==finger)return
+ const b=stick.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2,r=b.width*.32,k=Math.max(r,Math.hypot(x,y))
+ joy.x=x/k;joy.y=-y/k;stick.firstChild.style.transform='translate('+x*r/k+'px,'+y*r/k+'px)'
+}
+stick.onpointerdown=e=>{if(finger!==null)return;foldTasks();finger=e.pointerId;stick.setPointerCapture(finger);steer(e)}
+stick.onpointermove=steer
+stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{if(e.pointerId===finger)stopStick()}
+addEventListener('blur',stopStick);addEventListener('resize',stopStick)
+function mobileSpots(){
+ const seen=new Set(),used=[],W=innerWidth,H=innerHeight,left=stick.offsetLeft,top=Q('jx').offsetTop+69,bottom=H-80
+ if(S?.site&&!panelOn)for(const s of S.handles){
+ if(!s.show())continue
+ seen.add(s.id)
+ let e=spotEls.get(s.id)
+ if(!e){e=document.createElement('div');Q('jspots').append(e);spotEls.set(s.id,e)}
+ const q=s.at().applyMatrix4(S.cam.matrixWorldInverse),p=toPx(s.at()),off=q.z>-.25||p.x<0||p.x>W,lf=q.x<0,t=off?(lf?'◀ ':'')+s.text()+(lf?'':' ▶'):s.text()
+ if(e.textContent!==t)e.textContent=t
+ e.className='jspot'+(s.id==='door'?' door':'');e.style.display='block'
+ const a=e.offsetWidth/2,x=clamp(off?(lf?0:W):p.x,a+left,W-a-(W-Q('jx').offsetLeft-Q('jx').offsetWidth)),y=clamp(off?H*.49:p.y,top,bottom)
+ let score=Infinity,X=x,Y=y
+ for(let j=0;j<=Math.floor((bottom-top)/48);j++){
+ const v=top+48*j,min=a+left+(v>stick.offsetTop-26?stick.offsetWidth+6:0),max=W-a-10
+ if(min>max)continue
+ for(const u of [clamp(x,min,max),min,max,W/2]){
+ if(u<min||u>max||used.some(b=>Math.abs(b.v-v)<46&&Math.abs(b.u-u)<a+b.a+6))continue
+ const d=(x-u)**2+(y-v)**2;if(d<score){score=d;X=u;Y=v}
+ }}
+ used.push({u:X,v:Y,a});s.sx=X;s.sy=Y;e.style.left=X+'px';e.style.top=Y+'px'
+ }
+ for(const [id,e] of spotEls)if(!seen.has(id))e.style.display='none'
+}
+
+function layerEvents(L){let active;
  const set=e=>{ptr.x=e.clientX;ptr.y=e.clientY;ptr.nx=2*e.clientX/innerWidth-1;ptr.ny=1-2*e.clientY/innerHeight}
  L.oncontextmenu=e=>e.preventDefault()
  L.onpointerdown=e=>{
-  if(e.target!==L||!S||!e.isPrimary)return
+  if(e.target!==L||!S||ptr.down||(!touchLayout()&&!e.isPrimary))return;active=e.pointerId;foldTasks()
   L.setPointerCapture(e.pointerId);set(e);audio();ptr.down=true
   const h=pickHandle(ptr.x,ptr.y)
   if(h){held=h;const c=toPx(h.at());h._a=Math.atan2(ptr.y-c.y,ptr.x-c.x);h.down?.(ptr)}
   else if(S.down)S.down(ptr)
  }
  L.onpointermove=e=>{
-  set(e);if(!S)return
+  if(ptr.down&&active!==e.pointerId)return;set(e);if(!S)return
   if(held){
    if(held.spin){const c=toPx(held.pivot?held.pivot():held.at()),a=Math.atan2(ptr.y-c.y,ptr.x-c.x),d=wrapA(a-held._a);held._a=a;if(Math.hypot(ptr.x-c.x,ptr.y-c.y)>14)held.spin(d)}
    held?.drag?.(ptr)
   }else if(ptr.down&&S.move)S.move(ptr)
  }
- const up=e=>{if(!ptr.down)return;ptr.down=false;const h=held;held=null;if(S){h?.up?.(ptr);if(!h&&S.up)S.up(ptr)}}
+ const up=e=>{if(!ptr.down||active!==e.pointerId)return;ptr.down=false;const h=held;held=null;if(S){h?.up?.(ptr);if(!h&&S.up)S.up(ptr)}}
  L.onpointerup=up;L.onpointercancel=up;L.onlostpointercapture=up
  L.addEventListener('wheel',e=>{if(e.target!==L)return;e.preventDefault();if(!S)return;const h=held||pickHandle(e.clientX,e.clientY);const k=Math.sign(e.deltaY)*Math.min(1,Math.abs(e.deltaY)/60);if(h?.wheel)h.wheel(k);else if(h?.spin)h.spin(k*.5)},{passive:false})
 }
@@ -1940,11 +2055,11 @@ function drawStation(now){
  // 從房子裡走過來：鏡頭用一秒飛到工作的位置
  const fl=S.fly&&S.time<1?S.time*S.time*(3-2*S.time):1
  // 操作區＝扣掉左邊說明、右邊特寫、下面工具列之後的空間；鏡頭只對這一塊構圖
- const c=S.cam,k=1-Math.exp(-7*dt),tight=innerWidth<1000,U=innerWidth>=1600&&innerHeight>=860?1.25:1,L0=Math.min(tight?238:326*U,innerWidth*.3),R0=S.side?Math.min(innerWidth*.24,innerHeight*.33,300)*(S.sideW||1)+34:14,T1=66*U,B0=tight?66:92*U,rw=Math.max(200,innerWidth-L0-R0),rh=Math.max(200,innerHeight-T1-B0),asp=rw/rh
+ const c=S.cam,k=1-Math.exp(-7*dt),tight=innerWidth<1000,U=innerWidth>=1600&&innerHeight>=860?1.25:1,L0=touchLayout()?10:Math.min(tight?238:326*U,innerWidth*.3),R0=touchLayout()?(S.side&&innerWidth>innerHeight?Math.min(innerWidth*.24,innerHeight*.33,300)*(S.sideW||1)+15:10):S.side?Math.min(innerWidth*.24,innerHeight*.33,300)*(S.sideW||1)+34:14,T1=touchLayout()?Q("jx").offsetTop+50+(S.side&&innerHeight>innerWidth?innerWidth*.25:0):66*U,B0=touchLayout()?93:tight?66:92*U,rw=Math.max(100,innerWidth-L0-R0),rh=Math.max(100,innerHeight-T1-B0),asp=rw/rh
  if(S._lay!==L0+R0+innerWidth){S._lay=L0+R0+innerWidth;for(const q of ['jtools','jread','jstress','jtoast'])Q(q).style.left=L0+rw/2+'px'}
  const [nw,nh]=S.need||[2,1.2],far=Math.max(nh,nw/asp)/2/Math.tan((S.fov||42)*D2R/2)
  const px=held?S._px||0:ptr.nx,py=held?S._py||0:ptr.ny;S._px=px;S._py=py
- const amp=S.sway??.03,eye=S.look.clone().add(S.eye.clone().sub(S.look).setLength(far)).add(V(px*amp,py*amp*.6,0))
+ const amp=touchLayout()?0:S.sway??.03,eye=S.look.clone().add(S.eye.clone().sub(S.look).setLength(far)).add(V(px*amp,py*amp*.6,0))
  S._e=S._e?S._e.lerp(eye,k):eye.clone();S._l=S._l?S._l.lerp(S.look,k):S.look.clone()
  if(fl<1){S._e=S.fly.p.clone().lerp(eye,fl);S._l=S.fly.l.clone().lerp(S.look,fl)}
  if(S.fly)SITE?.live2(dt)
@@ -1957,7 +2072,7 @@ function drawStation(now){
  box.style.display=I?'block':'none'
  if(I){
   const size=Math.round(Math.min(innerWidth*.24,innerHeight*.33,300)*(I.w||1)),hh=Math.round(size*(I.ratio||1))
-  const x=Math.round(I.side==='L'?L0+6:innerWidth-size-22),y=Math.round(I.top!==undefined?I.top:78*U)
+  const x=Math.round(touchLayout()?innerWidth-size-9:I.side==='L'?L0+6:innerWidth-size-22),y=Math.round(touchLayout()?Q('jx').offsetTop+49:I.top!==undefined?I.top:78*U)
   Object.assign(box.style,{left:x+'px',top:y+'px',width:size+'px',height:hh+'px'});Q('jinsett').textContent=I.title||''
   const q=S.cam2??=new H.PerspectiveCamera(22,1,.01,20);q.aspect=size/hh;q.fov=I.fov||22;q.position.copy(I.eye);q.lookAt(I.look);q.updateProjectionMatrix();q.updateMatrixWorld()
   ren.setScissorTest(true);const W=ren.getSize(spare);ren.setViewport(x,W.y-y-hh,size,hh);ren.setScissor(x,W.y-y-hh,size,hh)
@@ -1968,7 +2083,7 @@ function drawStation(now){
 function marks(){
  drawSpots()
  const m=Q('jmark')
- hover=held||(!ptr.down&&pickHandle(ptr.x,ptr.y))
+ hover=held||(!touchLayout()&&!ptr.down&&pickHandle(ptr.x,ptr.y))
  const n=hover||(J?.easy&&!S.ended&&S.next&&S.next())
  if(!n||(n.show&&!n.show())){m.style.display='none'}
  else if(S.pick){m.style.display='none';if(!hover&&J?.easy)spotEls.get(n.id)?.classList.add('tip')}
@@ -1993,7 +2108,7 @@ function drawTools(){
  Q('jtools').innerHTML=L.map((a,i)=>'<button data-i="'+i+'" class="'+(a.on&&a.on()?'on ':'')+(a.main?'main':'')+'"><kbd>'+(i+1)+'</kbd>'+(a.icon?'<span class="ic">'+icon2(a.icon)+'</span>':'')+'<span>'+esc(typeof a.name==='function'?a.name():a.name)+'</span></button>').join('')
  for(const b of Q('jtools').children)b.onclick=()=>{audio();L[+b.dataset.i].click();if(S)drawTools()}
 }
-function drawGoal(){
+function drawGoal(){syncMobile()
  if(!S)return
  if(S.goalHTML){Q('jgoal').innerHTML=S.goalHTML();Q('jgoal').className='site';return S.bind()}
  Q('jgoal').className=''
@@ -2995,13 +3110,13 @@ function mkSite(k){
  const W={x:-.9,z:-5.5,yaw:pi+.62,pitch:-.1,path:[],face:null,cb:null,bob:0,v:0},keys=new Set(),cam=new H.PerspectiveCamera(58,1,.05,80),inside=(z=W.z)=>z>-.1
  const kd=e=>{if(S!==o||panelOn)return;if(/^(Key[WASD]|Arrow)/.test(e.code)){keys.add(e.code);W.path=[];W.cb=null;W.face=null}},ku=e=>keys.delete(e.code);addEventListener('keydown',kd);addEventListener('keyup',ku)
  function go(x,z,look,cb){W.path=[];if(inside()!==inside(z)){const d=[[DOOR,.75],[DOOR,-.95]];if(!inside())d.reverse();W.path.push(...d)}W.path.push([x,z]);const p=V(...look),dx=p.x-x,dz=p.z-z;W.face={yaw:Math.atan2(-dx,-dz),pitch:clamp(Math.atan2(p.y-1.55,Math.hypot(dx,dz)),-.6,.5)};W.cb=cb}
- function walk(dt){
+ function walk(dt){if(joy.x||joy.y){W.path=[];W.cb=W.face=null}
   let mv=0;const sp=(carry.k==='odu'?1.7:2.9)*(W.path.length>1?1.15:1)
   if(W.path.length){const [x,z]=W.path[0],dx=x-W.x,dz=z-W.z,d=Math.hypot(dx,dz);if(d<.06){W.path.shift()}else{const s=Math.min(d,sp*dt);W.x+=dx/d*s;W.z+=dz/d*s;mv=1;if(d>.35)W.yaw+=wrapA(Math.atan2(-dx,-dz)-W.yaw)*(1-Math.exp(-6*dt));W.pitch+=(-.04-W.pitch)*(1-Math.exp(-3*dt))}
    if(W.path.length===1&&d<.9&&W.face){W.yaw+=wrapA(W.face.yaw-W.yaw)*(1-Math.exp(-7*dt))}}
   else if(W.face){const a=wrapA(W.face.yaw-W.yaw),b=W.face.pitch-W.pitch,k=1-Math.exp(-9*dt);W.yaw+=a*k;W.pitch+=b*k;if(Math.abs(a)<.03&&Math.abs(b)<.03){W.face=null;const f=W.cb;W.cb=null;f?.();if(f&&S===o&&!W.cb&&W.pitch<-.12)W.face={yaw:W.yaw,pitch:-.06}}}
-  else{const f=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0),r=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),t=(keys.has('ArrowLeft')?1:0)-(keys.has('ArrowRight')?1:0);W.yaw+=t*1.9*dt
-   if(f||r){mv=1;const n=Math.hypot(f,r),s=sp*dt/n;let x=W.x+(-Math.sin(W.yaw)*f+Math.cos(W.yaw)*r)*s,z=W.z+(-Math.cos(W.yaw)*f-Math.sin(W.yaw)*r)*s
+  else{const f=joy.y+(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0),r=joy.x+(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),t=(keys.has('ArrowLeft')?1:0)-(keys.has('ArrowRight')?1:0);W.yaw+=t*1.9*dt
+   if(f||r){mv=1;const n=Math.max(1,Math.hypot(f,r)),s=sp*dt/n;let x=W.x+(-Math.sin(W.yaw)*f+Math.cos(W.yaw)*r)*s,z=W.z+(-Math.cos(W.yaw)*f-Math.sin(W.yaw)*r)*s
     const thru=Math.abs(x-DOOR)<.3;if(z>-.65&&z<.9&&!thru){z=W.z>-.1?.9:-.65;if(Math.abs(W.z+.1)<.45)x=clamp(W.x,DOOR-.3,DOOR+.3)}if(z>-.1){x=clamp(x,-2.35,2);z=Math.min(z,2.75)}else{x=clamp(x,-4.5,2.3);z=Math.max(z,-5.9)}W.x=x;W.z=z}}
   W.v+=(mv-W.v)*(1-Math.exp(-8*dt));const b=W.bob;W.bob+=dt*sp*3.1*mv;if(Math.floor(b/pi)!==Math.floor(W.bob/pi)){snd.noise(.05,inside()?420:700,.05,1.2);stp++}
  }
@@ -3056,11 +3171,11 @@ function mkSite(k){
  const next=()=>{if(c.sub&&done.pipe&&!SITE?.joint)return null;for(const id of order){const s=spots.find(q=>q.id===id);if(s&&s.ok())return s}return spots.find(q=>q.id==='door'&&q.ok())}
  let back=null
  const o={scene:sc,cam,fx,title:c.name,site:true,steps:[],handles:spots,sway:0,goalHTML:listHTML,next,
-  pick(x,y){for(const s of spots){const e=spotEls.get(s.id);if(e&&e.style.display!=='none'&&s.show()&&Math.abs(x-s.sx)<e.offsetWidth/2+8&&Math.abs(y-s.sy)<e.offsetHeight/2+9)return s}return null},
+  pick(x,y){for(const s of spots){const e=spotEls.get(s.id);if(e&&e.style.display!=='none'&&s.show()&&Math.abs(x-s.sx)<e.offsetWidth/2+(touchLayout()?2:8)&&Math.abs(y-s.sy)<e.offsetHeight/2+(touchLayout()?2:9))return s}return null},
   bind(){for(const li of Q('jgoal').querySelectorAll('[data-t]'))li.onclick=()=>{audio();if(!W.cb)start(li.dataset.t)}},
   tools:[{name:'放回原處',icon:'雙手',show:()=>!!carry.k,click(){put(carry.k,'van')}}],
   down(p){W.dx=p.x;W.dy=p.y},move(p){if(W.path.length||W.dx===undefined)return;W.yaw+=(p.x-W.dx)*.0042;W.pitch=clamp(W.pitch+(p.y-W.dy)*.0036,-1,.9);W.dx=p.x;W.dy=p.y;W.face=W.cb?W.face:null},up(){W.dx=undefined},cursor:'grab',
-  view(dt,cc){walk(dt);cc.aspect=innerWidth/innerHeight;cc.clearViewOffset();const y=1.55+Math.sin(W.bob*2)*.014*W.v,p=V(W.x+Math.cos(W.bob)*.012*W.v,y,W.z),d=V(-Math.sin(W.yaw)*Math.cos(W.pitch),Math.sin(W.pitch),-Math.cos(W.yaw)*Math.cos(W.pitch)),l=p.clone().addScaledVector(d,1.6);cc.fov=58
+  view(dt,cc){walk(dt);cc.aspect=innerWidth/innerHeight;cc.clearViewOffset();const y=1.55+Math.sin(W.bob*2)*.014*W.v,p=V(W.x+Math.cos(W.bob)*.012*W.v,y,W.z),d=V(-Math.sin(W.yaw)*Math.cos(W.pitch),Math.sin(W.pitch),-Math.cos(W.yaw)*Math.cos(W.pitch)),l=p.clone().addScaledVector(d,1.6);cc.fov=touchLayout()&&innerHeight>innerWidth?76:58
    if(back){back.t+=dt/.9;const e=back.t>=1?1:back.t*back.t*(3-2*back.t);p.lerpVectors(back.p,p,e);l.lerpVectors(back.l,l,e);cc.fov=lerp(back.fov,58,e);if(back.t>=1)back=null}
    cc.position.copy(p);if(shakeK>.01){cc.position.add(V(rnd(-1,1),rnd(-1,1),0).multiplyScalar(.02*shakeK));shakeK*=Math.exp(-6*dt)}cc.lookAt(l);cc.updateProjectionMatrix();cc.updateMatrixWorld()
    // 手上的東西
@@ -3084,7 +3199,7 @@ function mkSite(k){
  return {o,cool:coolOn,house:h,part,done,T,W,lay:layN,opt,c,say,finishTask,dress,live2,X0,Y0,loc,carry,spots,setBack:b=>back=b,off(){removeEventListener('keydown',kd);removeEventListener('keyup',ku)}}
 }
 const spotEls=new Map()
-function drawSpots(){const L=Q('jspots'),seen=new Set(),used=[]
+function drawSpots(){if(touchLayout())return mobileSpots();const L=Q('jspots'),seen=new Set(),used=[]
  if(S?.site&&!panelOn)for(const s of S.handles){if(!s.show())continue;seen.add(s.id);let e=spotEls.get(s.id);if(!e){e=document.createElement('div');e.className='jspot';L.append(e);spotEls.set(s.id,e)}const q=s.at().applyMatrix4(S.cam.matrixWorldInverse),p=toPx(s.at()),off=q.z>-.25||p.x<0||p.x>innerWidth,lf=q.x<0,t=off?(lf?'◀ ':'')+s.text()+(lf?'':' ▶'):s.text();if(off){p.x=lf?0:innerWidth;p.y=innerHeight*.55}const gr=Q('jgoal').getBoundingClientRect();let X=clamp(p.x,(off&&lf||Math.min(p.y,innerHeight-185)<gr.bottom+20)?gr.right+95:90,innerWidth-(off?110:90)),Y=clamp(p.y,95,innerHeight-185);while(used.some(q=>Math.abs(q[0]-X)<150&&Math.abs(q[1]-Y)<42))Y+=44;used.push([X,Y]);s.sx=X;s.sy=Y;if(e.textContent!==t)e.textContent=t;e.className='jspot'+(s.id==='door'?' door':'')+(hover===s?' hot':'');e.style.display='block';e.style.left=X+'px';e.style.top=Y+'px'}
  for(const [id,e] of spotEls)if(!seen.has(id))e.style.display='none'}
 function endSite(){SITE?.off();SITE=null;hideSpots()}
@@ -3140,7 +3255,7 @@ const CASES={
  D:{who:'day',name:'臨時加班單',by:'王先生',base:4200,need:'B',rush:.03,text:'每次的狀況都不一樣。只做四個工序，要快也要好。',say:'我六點要出門，能快一點嗎？',list:()=>{const r=()=>Math.random()<.5,mid=[['meter',{mislabel:r(),badJack:r()}],['wire',{same:r()}],['scan',{hard:r()}],['level',{badLevel:r()}],['drill'],['flare'],['torque']].sort(()=>Math.random()-.5).slice(0,2);return [...mid,['pipe',{layout:['easy','window','old'][Math.floor(Math.random()*3)]}],['vac',{leak:r()}]]}},
 }
 let panelOn=false
-const panel=h=>{const p=Q('jpanel');p.innerHTML=h;if(h)Q('jtoast').style.opacity=0;p.classList.toggle('show',!!h);p.scrollTop=0;panelOn=!!h;Q('jhud').style.display=Q('jgoal').style.display=Q('jtools').style.display=Q('jquit').style.display=h?'none':'';for(const b of p.querySelectorAll('[data-go]'))b.onclick=()=>{audio();snd.click();acts[b.dataset.go](b.dataset.v)}}
+const panel=h=>{const p=Q('jpanel');p.innerHTML=h;if(h)Q('jtoast').style.opacity=0;p.classList.toggle('show',!!h);p.scrollTop=0;panelOn=!!h;syncMobile(true);Q('jhud').style.display=Q('jgoal').style.display=Q('jtools').style.display=Q('jquit').style.display=h?'none':'';for(const b of p.querySelectorAll('[data-go]'))b.onclick=()=>{audio();snd.click();acts[b.dataset.go](b.dataset.v)}}
 const bigStars=n=>'<div class="jbig">'+[0,1,2].map(i=>'<span class="'+(i<n?'':'no')+'" style="animation-delay:'+(.15+i*.22)+'s">★</span>').join('')+'</div>'
 const total=()=>['A','B','C','D'].reduce((a,k)=>a+(bank.best[k]||0),0),rank=()=>{const t=total();return t>=11?'老師傅':t>=8?'師傅':t>=5?'半技':t>=2?'助手':'學徒'}
 
@@ -3179,7 +3294,7 @@ const acts={
   shut();endSite();J=null;Q('jstep').textContent=''
   panel('<div class="jc"><header><div><h1>接案板</h1><span style="color:#a9c0cb">你的等級：<b style="color:#69eccd">'+rank()+'</b>　完成 '+bank.done+' 案</span></div><div class="sp"></div><div class="jcash">'+money(bank.cash)+'</div></header><div class="jgrid">'+Object.entries(CASES).map(([k,c])=>{const open=!c.need||bank.best[c.need]!==undefined;return '<button class="jcase" data-go="brief" data-v="'+k+'" '+(open?'':'disabled')+'>'+WHO[c.who](open?1:0)+'<span><b>'+c.name+'</b><p>'+(open?c.text:'先完成「'+CASES[c.need].name+'」就會打來')+'</p><span class="m"><i>'+money(c.base)+'</i><span>'+(k==='D'?4:c.list().length)+' 項細活</span><span class="jst">'+starText(bank.best[k]||0)+'</span></span></span></button>'}).join('')+'</div><div class="jrow"><button data-go="drills">單練一個工序</button><button data-go="shop">工具店</button><button data-go="leave">原本的教學（155 步）</button></div></div>')
  },
- brief(k){const c=CASES[k];shut();endSite();const L=c.list();acts.list=L;panel('<div class="jc sm"><h2>'+c.name+'</h2><div class="jsay">'+WHO[c.who](1)+'<span>「'+c.say+'」</span></div><p>工資 <b>'+money(c.base)+'</b>。耐心剩越多、做得越好，小費越高。弄壞東西要自己賠。</p><p>東西在貨車上，先做哪一樣你自己安排。按畫面上的標籤就會走過去；按住空白處拖曳可以轉頭看，也可以用 W A S D 走。</p><div class="jrow"><button class="jgo" data-go="start" data-v="'+k+'">出發</button><button data-go="home">再看看</button></div></div>')},
+ brief(k){const c=CASES[k];shut();endSite();const L=c.list();acts.list=L;panel('<div class="jc sm"><h2>'+c.name+'</h2><div class="jsay">'+WHO[c.who](1)+'<span>「'+c.say+'」</span></div><p>工資 <b>'+money(c.base)+'</b>。耐心剩越多、做得越好，小費越高。弄壞東西要自己賠。</p><p>東西在貨車上，先做哪一樣你自己安排。按畫面上的標籤就會走過去；'+(touchLayout()?'左下搖桿移動，另一隻手滑動畫面轉頭。點「工單」查看任務，點選工作可自動走到現場。':'按住空白處拖曳可以轉頭看，也可以用 W A S D 走。')+'</p><div class="jrow"><button class="jgo" data-go="start" data-v="'+k+'">出發</button><button data-go="home">再看看</button></div></div>')},
  start(k){const c=CASES[k];J=newJob({id:k,list:acts.list||c.list(),easy:!!c.easy,rush:c.rush,site:true});shut();endSite();panel('');SITE=mkSite(k);S=SITE.o;T0=performance.now();Q('jstep').textContent='現場';hud();drawGoal();drawTools();SITE.say(c.say)},
  next(){J.i++;J.i<J.list.length?enter(...J.list[J.i]):(shut(),bill())},
  redo(){J.scores.pop();J.patience=Math.max(1,J.patience-10);enter(...J.list[J.i])},
